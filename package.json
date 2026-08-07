@@ -1,0 +1,26 @@
+{
+  "name": "web-content-blurrer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "package": "npm run build && node scripts/package.mjs"
+  },
+  "dependencies": {
+    "opencc-js": "1.0.5"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.54.2",
+    "@types/chrome": "0.1.4",
+    "@types/node": "24.1.0",
+    "jsdom": "26.1.0",
+    "typescript": "5.9.2",
+    "vite": "7.1.1",
+    "vitest": "3.2.4"
+  }
+}
