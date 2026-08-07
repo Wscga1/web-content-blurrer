@@ -71,23 +71,55 @@ export async function reconcileSites(
   desiredSites: EnabledSite[],
   dependencies: EnableSiteDependencies & DisableSiteDependencies,
 ): Promise<boolean> {
-  const currentIds = new Set(currentSites.filter((site) => site.enabled).map((site) => site.id));
-  const desiredIds = new Set(desiredSites.filter((site) => site.enabled).map((site) => site.id));
-  const toEnable = desiredSites.filter((site) => site.enabled && !currentIds.has(site.id));
-  const toDisable = currentSites.filter((site) => site.enabled && !desiredIds.has(site.id));
+  const current = currentSites.filter((site) => site.enabled);
+  const desired = desiredSites.filter((site) => site.enabled);
+  const currentIds = new Set(current.map((site) => site.id));
+  const desiredIds = new Set(desired.map((site) => site.id));
+  const toEnable = desired.filter((site) => !currentIds.has(site.id));
+  const toDisable = current.filter((site) => !desiredIds.has(site.id));
+  const currentOrigins = new Set(current.flatMap((site) => site.originPatterns));
+  const desiredOrigins = new Set(desired.flatMap((site) => site.originPatterns));
+  const newlyRequiredOrigins = [...desiredOrigins].filter((origin) => !currentOrigins.has(origin));
+  const obsoleteOrigins = [...currentOrigins].filter((origin) => !desiredOrigins.has(origin));
 
-  if (toEnable.length && !(await enableSites(toEnable, dependencies))) return false;
-  for (const site of toDisable) await disableSite(site, dependencies);
-  return true;
+  if (newlyRequiredOrigins.length && !(await dependencies.requestOrigins(newlyRequiredOrigins))) return false;
+  const registered: EnabledSite[] = [];
+  let oldRegistrationsRemoved = false;
+  try {
+    for (const site of toEnable) {
+      await dependencies.register(registrationForSite(site));
+      registered.push(site);
+    }
+    if (toDisable.length) {
+      await dependencies.unregister(toDisable.map((site) => registrationIdForSite(site.id)));
+      oldRegistrationsRemoved = true;
+    }
+    if (obsoleteOrigins.length) await dependencies.removeOrigins(obsoleteOrigins);
+    return true;
+  } catch (error) {
+    if (oldRegistrationsRemoved) {
+      for (const site of toDisable) await dependencies.register(registrationForSite(site)).catch(() => undefined);
+    }
+    if (registered.length) await dependencies.unregister(registered.map((site) => registrationIdForSite(site.id))).catch(() => undefined);
+    if (newlyRequiredOrigins.length) await dependencies.removeOrigins(newlyRequiredOrigins).catch(() => undefined);
+    throw error;
+  }
 }
 
-export async function disableSite(site: EnabledSite, dependencies: DisableSiteDependencies): Promise<void> {
+export async function disableSite(
+  site: EnabledSite,
+  dependencies: DisableSiteDependencies,
+  remainingEnabledSites: EnabledSite[] = [],
+): Promise<void> {
   await dependencies.unregister([registrationIdForSite(site.id)]);
-  await dependencies.removeOrigins(site.originPatterns);
+  const retainedOrigins = new Set(remainingEnabledSites.filter((item) => item.enabled).flatMap((item) => item.originPatterns));
+  const removableOrigins = site.originPatterns.filter((origin) => !retainedOrigins.has(origin));
+  if (removableOrigins.length) await dependencies.removeOrigins(removableOrigins);
 }
 
 export const chromeSitePermissions = {
-  requestOrigins(origins: string[]) {
+  async requestOrigins(origins: string[]) {
+    if (await chrome.permissions.contains({ origins })) return true;
     return chrome.permissions.request({ origins });
   },
   async register(registration: ContentRegistration) {

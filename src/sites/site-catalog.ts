@@ -48,6 +48,11 @@ export function patternMatchesOrigin(pattern: string, origin: string): boolean {
   }
 }
 
+export function sitesShareOrigin(first: EnabledSite, second: EnabledSite): boolean {
+  const secondPatterns = new Set(second.originPatterns);
+  return first.originPatterns.some((pattern) => secondPatterns.has(pattern));
+}
+
 export function findSiteForUrl(url: string, sites: EnabledSite[]): EnabledSite | undefined {
   let parsed: URL;
   try {

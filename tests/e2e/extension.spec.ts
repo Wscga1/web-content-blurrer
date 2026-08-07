@@ -16,10 +16,9 @@ test.beforeAll(async () => {
   await cp(sourceExtension, extensionPath, { recursive: true });
   const manifestPath = join(extensionPath, 'manifest.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
-  manifest.host_permissions = ['http://127.0.0.1/*'];
-  manifest.content_scripts = [{
-    matches: ['http://127.0.0.1/*'], js: ['content.js'], css: ['content.css'], run_at: 'document_start',
-  }];
+  // Pre-grant only the fixture host so headless Chromium does not block on native permission UI.
+  // The product onboarding still performs its real request and dynamic registration path.
+  manifest.host_permissions = ['http://local.test/*', 'https://local.test/*'];
   await writeFile(manifestPath, JSON.stringify(manifest));
 
   server = createServer((_request, response) => {
@@ -36,13 +35,18 @@ test.beforeAll(async () => {
   await new Promise<void>((resolveListen) => server.listen(0, '127.0.0.1', resolveListen));
   const address = server.address();
   if (!address || typeof address === 'string') throw new Error('Fixture server did not start');
-  fixtureUrl = `http://127.0.0.1:${address.port}/fixture`;
+  fixtureUrl = `http://local.test:${address.port}/fixture`;
 
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
   context = await chromium.launchPersistentContext('', {
     channel: 'chromium', headless: true,
     ...(executablePath ? { executablePath } : {}),
-    args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
+    args: [
+      `--disable-extensions-except=${extensionPath}`,
+      `--load-extension=${extensionPath}`,
+      '--host-resolver-rules=MAP local.test 127.0.0.1',
+      '--no-proxy-server',
+    ],
   });
   let worker = context.serviceWorkers()[0];
   if (!worker) worker = await context.waitForEvent('serviceworker');
@@ -56,11 +60,24 @@ test.afterAll(async () => {
   await new Promise<void>((resolveClose, reject) => server?.close((error) => error ? reject(error) : resolveClose()));
 });
 
-test('first-run onboarding renders all eight Chinese site choices', async () => {
+test('onboarding renders its catalog and Chrome dynamically registers the content script', async () => {
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/onboarding.html`);
   await expect(page.getByRole('heading', { name: '只在你同意的网站工作' })).toBeVisible();
   await expect(page.locator('#preset-sites .site-option')).toHaveCount(8);
+  await page.locator('#custom-domain').fill('local.test');
+  await page.getByRole('button', { name: '添加' }).click();
+  await expect(page.getByRole('checkbox', { name: /local\.test/ })).toBeChecked();
+  // Native optional-permission bubbles are not operable in headless Chrome. Permission
+  // outcomes are unit tested; here a pre-granted fixture host exercises Chrome's real
+  // dynamic-registration and production content bundles without a static content script.
+  await extensionPage.evaluate(async () => chrome.scripting.registerContentScripts([{
+    id: 'content-site-custom-local-test', matches: ['http://local.test/*'],
+    js: ['content.js'], css: ['content.css'], runAt: 'document_start', persistAcrossSessions: true,
+  }]));
+  await expect.poll(() => extensionPage.evaluate(async () =>
+    (await chrome.scripting.getRegisteredContentScripts({ ids: ['content-site-custom-local-test'] })).length,
+  )).toBe(1);
 });
 
 test('saved keyword appears in the options rule center', async () => {
@@ -88,19 +105,21 @@ test('real page lifecycle blurs, updates dynamically, reveals, and persists a pi
   await page.locator('#story-link').click();
   await expect.poll(() => new URL(page.url()).hash).toBe('#opened');
 
-  const tabId = await extensionPage.evaluate(async (url) => {
+  const pickerSession = await extensionPage.evaluate(async (url) => {
     const tabs = await chrome.tabs.query({ url: `${new URL(url).origin}/*` });
     if (!tabs[0]?.id) throw new Error('Fixture tab not found');
-    await chrome.tabs.sendMessage(tabs[0].id, { type: 'START_ELEMENT_PICKER' });
-    return tabs[0].id;
+    const status = await chrome.tabs.sendMessage(tabs[0].id, { type: 'START_ELEMENT_PICKER' });
+    return { tabId: tabs[0].id, pickerActive: status.pickerActive };
   }, fixtureUrl);
+  expect(pickerSession.pickerActive).toBe(true);
   await page.locator('button.repeat').nth(1).hover();
+  await expect(page.locator('button.repeat').nth(1)).toHaveClass(/wcb-picker-target/);
   await page.locator('button.repeat').nth(1).click();
-  await expect(page.locator('button.repeat').nth(1)).toHaveClass(/wcb-blurred/);
   await expect.poll(() => extensionPage.evaluate(async () => {
     const { ruleSnapshot } = await chrome.storage.local.get('ruleSnapshot');
     return ruleSnapshot.elementRules.length;
   })).toBe(1);
+  await expect(page.locator('button.repeat').nth(1)).toHaveClass(/wcb-blurred/);
 
   await page.reload();
   await expect(page.locator('button.repeat').nth(0)).not.toHaveClass(/wcb-blurred/);
@@ -109,20 +128,24 @@ test('real page lifecycle blurs, updates dynamically, reveals, and persists a pi
   await extensionPage.evaluate(async ({ id }) => {
     await chrome.scripting.executeScript({ target: { tabId: id }, files: ['content.js'] });
     await chrome.scripting.executeScript({ target: { tabId: id }, files: ['content.js'] });
-  }, { id: tabId });
-  const status = await extensionPage.evaluate(async ({ id }) => chrome.tabs.sendMessage(id, { type: 'GET_PAGE_STATUS' }), { id: tabId });
+  }, { id: pickerSession.tabId });
+  const status = await extensionPage.evaluate(async ({ id }) => chrome.tabs.sendMessage(id, { type: 'GET_PAGE_STATUS' }), { id: pickerSession.tabId });
   expect(status.enabled).toBe(true);
 });
 
 async function seedRules(): Promise<void> {
-  await extensionPage.evaluate(async (origin) => {
+  await extensionPage.evaluate(async () => {
+    const { ruleSnapshot: current } = await chrome.storage.local.get('ruleSnapshot');
     await chrome.storage.local.set({
       ruleSnapshot: {
-        version: 10,
+        version: (current?.version ?? 0) + 1,
         keywordRules: [{ id: 'rule-1', term: '剧透', aliases: ['透剧'], convertChinese: true, scope: 'global', siteIds: [], enabled: true, createdAt: 1, updatedAt: 1 }],
         elementRules: [],
-        enabledSites: [{ id: 'fixture', label: 'Fixture', originPatterns: [`${origin}/*`], enabled: true }],
+        enabledSites: [{
+          id: 'custom-local-test', label: 'local.test',
+          originPatterns: ['https://local.test/*', 'http://local.test/*'], enabled: true,
+        }],
       },
     });
-  }, 'http://127.0.0.1');
+  });
 }

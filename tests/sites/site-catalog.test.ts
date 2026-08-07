@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createCustomSite, findSiteForUrl, PRESET_SITES } from '../../src/sites/site-catalog';
+import { createCustomSite, findSiteForUrl, PRESET_SITES, sitesShareOrigin } from '../../src/sites/site-catalog';
 
 describe('preset site catalog', () => {
   it('contains the eight agreed Chinese content sites', () => {
@@ -34,5 +34,10 @@ describe('custom sites', () => {
   it('rejects browser URLs and invalid hostnames', () => {
     expect(() => createCustomSite('chrome://extensions')).toThrow('请输入有效的网站域名');
     expect(() => createCustomSite('not a host')).toThrow('请输入有效的网站域名');
+  });
+
+  it('detects a custom domain that duplicates a preset permission', () => {
+    expect(sitesShareOrigin(createCustomSite('www.zhihu.com'), PRESET_SITES[0]!)).toBe(true);
+    expect(sitesShareOrigin(createCustomSite('example.com'), PRESET_SITES[0]!)).toBe(false);
   });
 });

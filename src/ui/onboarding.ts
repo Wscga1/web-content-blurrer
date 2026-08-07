@@ -1,4 +1,4 @@
-import { createCustomSite, PRESET_SITES } from '../sites/site-catalog';
+import { createCustomSite, PRESET_SITES, sitesShareOrigin } from '../sites/site-catalog';
 import { chromeSitePermissions, reconcileSites } from '../sites/site-permissions';
 import { createRuleStore } from '../storage/rule-store';
 import type { EnabledSite } from '../shared/types';
@@ -29,7 +29,8 @@ document.querySelector('#add-domain')?.addEventListener('click', () => {
   const input = document.querySelector<HTMLInputElement>('#custom-domain')!;
   try {
     const custom = { ...createCustomSite(input.value), enabled: true };
-    if (!sites.some((site) => site.id === custom.id)) sites.push(custom);
+    if (sites.some((site) => sitesShareOrigin(site, custom))) throw new Error('该域名已经在网站列表中。');
+    sites.push(custom);
     input.value = '';
     renderSites();
   } catch (error) {

@@ -24,6 +24,11 @@ describe('generic block resolution', () => {
     expect(resolveBlock(textNode('#nav-hit'))).toBeNull();
     expect(resolveBlock(textNode('#main'))).toBeNull();
   });
+
+  it('selects the smallest sibling block inside a broad adapter body wrapper', () => {
+    document.body.innerHTML = '<article><div class="RichText" id="wrapper"><div id="hit-block"><span id="nested">剧透</span></div><div>其他正文</div></div></article>';
+    expect(resolveBlock(textNode('#nested'), SITE_ADAPTERS.zhihu)?.id).toBe('hit-block');
+  });
 });
 
 const fixtures = [

@@ -74,7 +74,7 @@ siteToggle.addEventListener('change', async () => {
       await injectCurrentTab(currentTab.id);
     } else {
       await chrome.tabs.sendMessage(currentTab.id, { type: 'CLEAR_PAGE_EFFECTS' } satisfies ExtensionMessage).catch(() => undefined);
-      await disableSite(currentSite, chromeSitePermissions);
+      await disableSite(currentSite, chromeSitePermissions, sites.filter((site) => site.id !== currentSite!.id));
       currentSite = { ...currentSite, enabled: false };
       if (index >= 0) sites[index] = currentSite;
       await store.setEnabledSites(sites);

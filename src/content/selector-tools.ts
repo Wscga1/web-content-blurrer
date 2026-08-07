@@ -1,4 +1,5 @@
 import type { ElementFingerprint, ElementRule } from '../shared/types';
+import { createLocalId } from '../shared/local-id';
 
 function safeClasses(element: HTMLElement): string[] {
   return [...element.classList].filter(
@@ -68,7 +69,7 @@ export function createElementRule(element: HTMLElement, siteId: string, originPa
   if (simple !== element.tagName.toLowerCase()) addUnique(simple);
 
   return {
-    id: crypto.randomUUID(),
+    id: createLocalId(),
     siteId,
     originPattern,
     selectors: [...new Set(selectors)],

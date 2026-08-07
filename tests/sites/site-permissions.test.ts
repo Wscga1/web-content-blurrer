@@ -81,4 +81,29 @@ describe('site permission lifecycle', () => {
     expect(unregister).toHaveBeenCalledWith(['content-site-zhihu']);
     expect(removeOrigins).toHaveBeenCalledWith(old.originPatterns);
   });
+
+  it('rolls back newly registered sites when disabling the old registration fails', async () => {
+    const next = { ...site, id: 'weibo', originPatterns: ['https://weibo.com/*'], enabled: true };
+    let unregisterCalls = 0;
+    const unregister = vi.fn(async () => {
+      unregisterCalls += 1;
+      if (unregisterCalls === 1) throw new Error('cannot unregister old site');
+    });
+    const removeOrigins = vi.fn(async () => true);
+    await expect(reconcileSites([{ ...site, enabled: true }], [next], {
+      requestOrigins: async () => true,
+      register: async () => undefined,
+      unregister,
+      removeOrigins,
+    })).rejects.toThrow('cannot unregister old site');
+    expect(unregister).toHaveBeenLastCalledWith(['content-site-weibo']);
+    expect(removeOrigins).toHaveBeenLastCalledWith(next.originPatterns);
+  });
+
+  it('does not revoke an origin still owned by another enabled site', async () => {
+    const duplicate = { ...site, id: 'custom-zhihu', enabled: true };
+    const removeOrigins = vi.fn(async () => true);
+    await disableSite(site, { unregister: async () => undefined, removeOrigins }, [duplicate]);
+    expect(removeOrigins).not.toHaveBeenCalled();
+  });
 });

@@ -1,4 +1,4 @@
-import { createCustomSite } from '../sites/site-catalog';
+import { createCustomSite, sitesShareOrigin } from '../sites/site-catalog';
 import { chromeSitePermissions, disableSite, enableSite } from '../sites/site-permissions';
 import { createRuleStore } from '../storage/rule-store';
 import type { EnabledSite, ExtensionMessage, KeywordRule, RuleSnapshot } from '../shared/types';
@@ -124,7 +124,7 @@ function renderSites(): void {
           if (!granted) throw new Error('未获得网站权限，可重新打开开关授权。');
         } else {
           await clearOpenTabs(site);
-          await disableSite(site, chromeSitePermissions);
+          await disableSite(site, chromeSitePermissions, sites.filter((current) => current.id !== site.id));
         }
         sites = sites.map((current) => current.id === site.id ? { ...current, enabled: checkbox.checked } : current);
         snapshot = await store.setEnabledSites(sites);
@@ -204,7 +204,8 @@ document.querySelector('#options-add-domain')?.addEventListener('click', () => {
   const input = document.querySelector<HTMLInputElement>('#options-domain')!;
   try {
     const custom = createCustomSite(input.value);
-    if (!sites.some((site) => site.id === custom.id)) sites.push(custom);
+    if (sites.some((site) => sitesShareOrigin(site, custom))) throw new Error('该域名已经在网站列表中。');
+    sites.push(custom);
     input.value = '';
     void store.setEnabledSites(sites).then((updated) => { snapshot = updated; renderSites(); });
   } catch (error) {

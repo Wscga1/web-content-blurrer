@@ -34,8 +34,15 @@ function resolveTitleCard(element: HTMLElement, adapter?: SiteAdapter): HTMLElem
 }
 
 function resolveBodyBlock(element: HTMLElement, adapter?: SiteAdapter): HTMLElement | null {
-  const body = element.closest<HTMLElement>(GENERIC_BODY) ?? matchesOrClosest(element, adapter?.bodySelectors ?? []);
-  return isSafeTarget(body) ? body : null;
+  const semanticBody = element.closest<HTMLElement>(GENERIC_BODY);
+  if (semanticBody) return isSafeTarget(semanticBody) ? semanticBody : null;
+
+  const adapterBoundary = matchesOrClosest(element, adapter?.bodySelectors ?? []);
+  if (!adapterBoundary) return null;
+  let candidate = element;
+  while (candidate.parentElement && candidate.parentElement !== adapterBoundary) candidate = candidate.parentElement;
+  if (candidate !== adapterBoundary && isSafeTarget(candidate)) return candidate;
+  return adapterBoundary.childElementCount <= 1 && isSafeTarget(adapterBoundary) ? adapterBoundary : null;
 }
 
 export function resolveBlock(textNode: Text, siteAdapter?: SiteAdapter): HTMLElement | null {
