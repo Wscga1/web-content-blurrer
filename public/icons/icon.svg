@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="网页内容模糊器">
+  <defs>
+    <linearGradient id="bg" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4368E8"/>
+      <stop offset="1" stop-color="#2947B8"/>
+    </linearGradient>
+  </defs>
+  <rect x="7" y="7" width="114" height="114" rx="28" fill="url(#bg)"/>
+  <rect x="27" y="27" width="74" height="74" rx="18" fill="#FFFDF8"/>
+  <g fill="#3457D5">
+    <rect x="39" y="40" width="12" height="12" rx="3"/>
+    <rect x="58" y="40" width="12" height="12" rx="3" opacity=".72"/>
+    <rect x="77" y="40" width="12" height="12" rx="3" opacity=".38"/>
+    <rect x="39" y="58" width="12" height="12" rx="3" opacity=".48"/>
+    <rect x="58" y="58" width="12" height="12" rx="3"/>
+    <rect x="77" y="58" width="12" height="12" rx="3" opacity=".62"/>
+    <rect x="39" y="76" width="12" height="12" rx="3" opacity=".28"/>
+    <rect x="58" y="76" width="12" height="12" rx="3" opacity=".55"/>
+    <rect x="77" y="76" width="12" height="12" rx="3"/>
+  </g>
+  <circle cx="96" cy="95" r="18" fill="#ED6A50" stroke="#FFFDF8" stroke-width="5"/>
+  <path d="M90 95.5l4 4 8-9" fill="none" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

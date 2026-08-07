@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { disableSite, enableSite, registrationIdForSite } from '../../src/sites/site-permissions';
+import { disableSite, enableSite, enableSites, registrationIdForSite } from '../../src/sites/site-permissions';
 import type { EnabledSite } from '../../src/shared/types';
 
 const site: EnabledSite = {
@@ -30,6 +30,16 @@ describe('site permission lifecycle', () => {
     const register = vi.fn(async () => undefined);
     expect(await enableSite(site, { requestOrigins: async () => false, register })).toBe(false);
     expect(register).not.toHaveBeenCalled();
+  });
+
+  it('requests all onboarding origins in one user gesture before registering sites', async () => {
+    const second = { ...site, id: 'weibo', originPatterns: ['https://weibo.com/*'] };
+    const requestOrigins = vi.fn(async () => true);
+    const register = vi.fn(async () => undefined);
+    expect(await enableSites([site, second], { requestOrigins, register })).toBe(true);
+    expect(requestOrigins).toHaveBeenCalledOnce();
+    expect(requestOrigins).toHaveBeenCalledWith(['https://www.zhihu.com/*', 'https://weibo.com/*']);
+    expect(register).toHaveBeenCalledTimes(2);
   });
 
   it('unregisters before removing host access', async () => {

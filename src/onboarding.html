@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>开始使用网页内容模糊器</title><link rel="stylesheet" href="/ui/styles.css"></head>
+<body>
+  <main class="shell onboarding">
+    <div class="brand" style="margin-bottom:22px"><span class="brand-mark">模</span><strong>网页内容模糊器</strong></div>
+    <section class="card hero-card">
+      <div class="steps" aria-label="设置进度"><span class="step-dot active"></span><span class="step-dot"></span><span class="step-dot"></span></div>
+      <div class="step-panel" data-step="1">
+        <p class="eyebrow">01 · 选择网站</p><h1>只在你同意的网站工作</h1>
+        <p class="muted">勾选后 Chrome 才会请求读取这些网站的权限。规则和页面内容不会上传。</p>
+        <div id="preset-sites" class="grid"></div>
+        <div class="inline-form" style="margin-top:14px"><input id="custom-domain" placeholder="添加其他域名，如 example.com"><button id="add-domain" class="button secondary" type="button">添加</button></div>
+      </div>
+      <div class="step-panel" data-step="2" hidden>
+        <p class="eyebrow">02 · 添加关键词</p><h1>你不想遇见什么？</h1>
+        <p class="muted">每行一个词。默认同时匹配简体与繁体，以后可在管理页添加谐音、缩写等别名。</p>
+        <label class="field"><span>初始关键词</span><textarea id="initial-keywords" placeholder="剧透&#10;体育赛果&#10;某个不想看到的话题"></textarea></label>
+      </div>
+      <div class="step-panel" data-step="3" hidden>
+        <p class="eyebrow">03 · 点击查看</p><h1>模糊但不删除</h1>
+        <p class="muted">命中的内容保留原有位置。第一次点击只解除当前区块，第二次点击才执行网页原本动作。</p>
+        <div class="demo-feed"><strong>演示信息流</strong><article id="demo-card" class="demo-blur" style="margin-top:12px"><h3>这里是可能剧透的标题</h3><p>点击这张卡片，它会恢复清晰。</p></article></div>
+      </div>
+      <div id="onboarding-notice" class="notice" role="status" style="margin-top:16px"></div>
+      <div class="actions"><button id="back" class="button secondary" type="button" hidden>上一步</button><button id="next" class="button" type="button">授权并继续</button></div>
+    </section>
+  </main>
+  <script type="module" src="/ui/onboarding.ts"></script>
+</body>
+</html>

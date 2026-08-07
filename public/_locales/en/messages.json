@@ -1,0 +1,5 @@
+{
+  "extensionName": { "message": "Web Content Blurrer" },
+  "extensionShortName": { "message": "Content Blur" },
+  "extensionDescription": { "message": "Locally blur unwanted web content using your own Chinese keywords or selected page elements." }
+}

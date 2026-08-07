@@ -1,0 +1,5 @@
+{
+  "extensionName": { "message": "网页内容模糊器" },
+  "extensionShortName": { "message": "内容模糊" },
+  "extensionDescription": { "message": "按自定义中文关键词或页面元素，在本地模糊不想看到的网页内容。" }
+}

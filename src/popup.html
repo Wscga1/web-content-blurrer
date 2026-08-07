@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>网页内容模糊器</title><link rel="stylesheet" href="/ui/styles.css"></head>
+<body>
+  <main class="popup-shell stack">
+    <header class="row between">
+      <div class="brand"><span class="brand-mark">模</span><div><p class="eyebrow">本地降噪</p><h1 class="popup-title">网页内容模糊器</h1></div></div>
+      <span id="site-status" class="status-pill">检查中</span>
+    </header>
+    <div id="notice" class="notice" role="status"></div>
+    <section class="card panel stack">
+      <div class="row between"><div><strong id="site-label">当前网站</strong><p id="site-host" class="muted"></p></div><label class="switch" aria-label="启用当前网站"><input id="site-toggle" type="checkbox"><span></span></label></div>
+      <div class="divider"></div>
+      <form id="quick-add" class="inline-form"><input id="quick-keyword" maxlength="80" placeholder="添加不想看到的词" aria-label="关键词"><button class="button" type="submit">添加</button></form>
+      <button id="pick-element" class="button secondary full" type="button">选择网页元素</button>
+    </section>
+    <section class="card panel row between"><div><p class="muted">本页已模糊</p><span id="blur-count" class="metric">0</span></div><span class="muted">点击内容即可查看</span></section>
+    <nav class="row between"><button id="manage-rules" class="text-button" type="button">管理规则</button><button id="manage-sites" class="text-button" type="button">管理网站</button></nav>
+  </main>
+  <script type="module" src="/ui/popup.ts"></script>
+</body>
+</html>
