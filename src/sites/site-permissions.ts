@@ -12,6 +12,8 @@ export interface ContentRegistration {
 export interface EnableSiteDependencies {
   requestOrigins(origins: string[]): Promise<boolean>;
   register(registration: ContentRegistration): Promise<void>;
+  unregister?(ids: string[]): Promise<void>;
+  removeOrigins?(origins: string[]): Promise<unknown>;
 }
 
 export interface DisableSiteDependencies {
@@ -37,7 +39,12 @@ export function registrationForSite(site: EnabledSite): ContentRegistration {
 export async function enableSite(site: EnabledSite, dependencies: EnableSiteDependencies): Promise<boolean> {
   const granted = await dependencies.requestOrigins(site.originPatterns);
   if (!granted) return false;
-  await dependencies.register(registrationForSite(site));
+  try {
+    await dependencies.register(registrationForSite(site));
+  } catch (error) {
+    await dependencies.removeOrigins?.(site.originPatterns);
+    throw error;
+  }
   return true;
 }
 
@@ -45,7 +52,32 @@ export async function enableSites(sites: EnabledSite[], dependencies: EnableSite
   const origins = [...new Set(sites.flatMap((site) => site.originPatterns))];
   const granted = await dependencies.requestOrigins(origins);
   if (!granted) return false;
-  for (const site of sites) await dependencies.register(registrationForSite(site));
+  const registered: EnabledSite[] = [];
+  try {
+    for (const site of sites) {
+      await dependencies.register(registrationForSite(site));
+      registered.push(site);
+    }
+  } catch (error) {
+    if (registered.length) await dependencies.unregister?.(registered.map((item) => registrationIdForSite(item.id)));
+    await dependencies.removeOrigins?.(origins);
+    throw error;
+  }
+  return true;
+}
+
+export async function reconcileSites(
+  currentSites: EnabledSite[],
+  desiredSites: EnabledSite[],
+  dependencies: EnableSiteDependencies & DisableSiteDependencies,
+): Promise<boolean> {
+  const currentIds = new Set(currentSites.filter((site) => site.enabled).map((site) => site.id));
+  const desiredIds = new Set(desiredSites.filter((site) => site.enabled).map((site) => site.id));
+  const toEnable = desiredSites.filter((site) => site.enabled && !currentIds.has(site.id));
+  const toDisable = currentSites.filter((site) => site.enabled && !desiredIds.has(site.id));
+
+  if (toEnable.length && !(await enableSites(toEnable, dependencies))) return false;
+  for (const site of toDisable) await disableSite(site, dependencies);
   return true;
 }
 

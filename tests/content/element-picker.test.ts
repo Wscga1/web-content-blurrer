@@ -7,7 +7,7 @@ describe('selector tools', () => {
     document.body.innerHTML = '<main><article data-testid="feed-card" class="card active"><h2>text</h2></article></main>';
     const element = document.querySelector<HTMLElement>('article')!;
     const rule = createElementRule(element, 'custom-example', 'https://example.com/*');
-    expect(rule.selectors[0]).toBe('[data-testid="feed-card"]');
+    expect(rule.selectors).toContain('[data-testid="feed-card"]');
     expect(resolveElementRule(rule, document)).toBe(element);
     expect(rule.fingerprint.tag).toBe('article');
   });

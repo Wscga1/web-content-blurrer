@@ -27,6 +27,7 @@ async function pageStatus(tabId: number): Promise<PageStatus | undefined> {
 }
 
 async function injectCurrentTab(tabId: number): Promise<void> {
+  if (await pageStatus(tabId)) return;
   await chrome.scripting.insertCSS({ target: { tabId }, files: ['content.css'] });
   await chrome.scripting.executeScript({ target: { tabId }, files: ['content.js'] });
 }

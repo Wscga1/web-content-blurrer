@@ -18,7 +18,8 @@ function tagSelector(element: HTMLElement): string {
 function structuralSelector(element: HTMLElement): string {
   const path: string[] = [];
   let current: HTMLElement | null = element;
-  while (current && current !== document.body && path.length < 4) {
+  const body = element.ownerDocument.body;
+  while (current && current !== body && path.length < 4) {
     let segment = tagSelector(current);
     const siblings = current.parentElement ? [...current.parentElement.children].filter((node) => node.tagName === current?.tagName) : [];
     if (siblings.length > 1) segment += `:nth-of-type(${siblings.indexOf(current) + 1})`;
@@ -49,15 +50,22 @@ function ancestorTags(element: HTMLElement): string[] {
 }
 
 export function createElementRule(element: HTMLElement, siteId: string, originPattern: string): ElementRule {
-  const selectors: string[] = [];
+  const selectors: string[] = [structuralSelector(element)];
+  const root = element.ownerDocument;
+  const addUnique = (selector: string) => {
+    try {
+      if (root.querySelectorAll(selector).length === 1) selectors.push(selector);
+    } catch {
+      // Skip selectors that cannot be safely queried.
+    }
+  };
   for (const attribute of ['data-testid', 'data-e2e', 'data-id']) {
     const value = element.getAttribute(attribute);
-    if (value) selectors.push(`[${attribute}="${escapeAttribute(value)}"]`);
+    if (value) addUnique(`[${attribute}="${escapeAttribute(value)}"]`);
   }
-  if (element.id && !/\d{4,}/u.test(element.id)) selectors.push(`#${element.id.replace(/[^a-zA-Z0-9_-]/gu, '\\$&')}`);
+  if (element.id && !/\d{4,}/u.test(element.id)) addUnique(`#${element.id.replace(/[^a-zA-Z0-9_-]/gu, '\\$&')}`);
   const simple = tagSelector(element);
-  if (simple !== element.tagName.toLowerCase()) selectors.push(simple);
-  selectors.push(structuralSelector(element));
+  if (simple !== element.tagName.toLowerCase()) addUnique(simple);
 
   return {
     id: crypto.randomUUID(),

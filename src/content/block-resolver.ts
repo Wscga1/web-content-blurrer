@@ -34,7 +34,7 @@ function resolveTitleCard(element: HTMLElement, adapter?: SiteAdapter): HTMLElem
 }
 
 function resolveBodyBlock(element: HTMLElement, adapter?: SiteAdapter): HTMLElement | null {
-  const body = matchesOrClosest(element, adapter?.bodySelectors ?? []) ?? element.closest<HTMLElement>(GENERIC_BODY);
+  const body = element.closest<HTMLElement>(GENERIC_BODY) ?? matchesOrClosest(element, adapter?.bodySelectors ?? []);
   return isSafeTarget(body) ? body : null;
 }
 

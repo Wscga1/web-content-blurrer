@@ -35,9 +35,17 @@ export const PRESET_SITES: EnabledSite[] = [
   { id: 'douyin', label: '抖音', originPatterns: ['https://www.douyin.com/*'], adapterId: 'douyin', enabled: false },
 ];
 
-function patternMatchesUrl(pattern: string, url: URL): boolean {
+export function patternMatchesUrl(pattern: string, url: URL): boolean {
   const match = pattern.match(/^(https?):\/\/([^/]+)\/\*$/u);
-  return Boolean(match && `${match[1]}:` === url.protocol && match[2] === url.hostname);
+  return Boolean(match && `${match[1]}:` === url.protocol && (match[2] === url.hostname || match[2] === url.host));
+}
+
+export function patternMatchesOrigin(pattern: string, origin: string): boolean {
+  try {
+    return patternMatchesUrl(pattern, new URL(origin));
+  } catch {
+    return false;
+  }
 }
 
 export function findSiteForUrl(url: string, sites: EnabledSite[]): EnabledSite | undefined {

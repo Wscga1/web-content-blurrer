@@ -7,6 +7,7 @@ import { MutationScheduler } from './mutation-scheduler';
 import { scanRoot } from './scanner';
 import { createElementRule } from './selector-tools';
 import { SITE_ADAPTERS } from './site-adapters';
+import { claimContentRuntime } from './runtime-singleton';
 
 const store = createRuleStore();
 let snapshot: RuleSnapshot;
@@ -115,4 +116,4 @@ async function start(): Promise<void> {
   });
 }
 
-void start();
+claimContentRuntime(globalThis as unknown as Record<string, unknown>, () => void start());

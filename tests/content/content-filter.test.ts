@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { applyBlur, clearAllBlur, installRevealHandler } from '../../src/content/blur-manager';
 import { scanRoot } from '../../src/content/scanner';
 import type { KeywordRule, RuleSnapshot } from '../../src/shared/types';
+import type { ElementRule } from '../../src/shared/types';
 
 const rule: KeywordRule = {
   id: 'rule-1',
@@ -39,6 +40,26 @@ describe('content scanning', () => {
     document.querySelector('#hit')?.classList.remove('wcb-blurred');
     expect(scanRoot(document.body, snapshot, 'custom-example').size).toBe(0);
     expect(scanRoot(document.body, { ...snapshot, version: 2 }, 'custom-example').size).toBe(1);
+  });
+
+  it('applies an element rule only on its recorded origin', () => {
+    document.body.innerHTML = '<aside class="promo">广告</aside>';
+    const elementRule: ElementRule = {
+      id: 'element-1', siteId: 'custom-example', originPattern: 'https://example.com/*',
+      selectors: ['aside.promo'], fingerprint: { tag: 'aside', stableClasses: ['promo'], ancestorTags: [] }, enabled: true,
+    };
+    const scoped = { ...snapshot, keywordRules: [], elementRules: [elementRule] };
+    expect(scanRoot(document.body, scoped, 'custom-example', undefined, 'https://other.example')).toHaveLength(0);
+    expect(scanRoot(document.body, scoped, 'custom-example', undefined, 'https://example.com')).toHaveLength(1);
+  });
+
+  it('scans a realistic 600-card feed within the incremental budget', () => {
+    document.body.innerHTML = Array.from({ length: 600 }, (_, index) =>
+      `<article><h2>${index === 599 ? '末尾剧透' : `普通标题 ${index}`}</h2><p>一段用于模拟中文信息流密度的摘要内容。</p></article>`,
+    ).join('');
+    const startedAt = performance.now();
+    expect(scanRoot(document.body, snapshot, 'custom-example').size).toBe(1);
+    expect(performance.now() - startedAt).toBeLessThan(2_500);
   });
 });
 

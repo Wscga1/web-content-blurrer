@@ -1,5 +1,5 @@
 import { createCustomSite, PRESET_SITES } from '../sites/site-catalog';
-import { chromeSitePermissions, enableSites } from '../sites/site-permissions';
+import { chromeSitePermissions, reconcileSites } from '../sites/site-permissions';
 import { createRuleStore } from '../storage/rule-store';
 import type { EnabledSite } from '../shared/types';
 import { mergedSites, showNotice, siteOption } from './common';
@@ -11,6 +11,7 @@ const notice = document.querySelector<HTMLElement>('#onboarding-notice')!;
 const next = document.querySelector<HTMLButtonElement>('#next')!;
 const back = document.querySelector<HTMLButtonElement>('#back')!;
 let sites: EnabledSite[] = structuredClone(PRESET_SITES);
+let originalSites: EnabledSite[] = [];
 let step = 1;
 
 function renderSites(): void {
@@ -49,7 +50,7 @@ next.addEventListener('click', async () => {
     if (step === 1) {
       const selected = sites.filter((site) => site.enabled);
       if (selected.length === 0) throw new Error('至少选择一个网站。');
-      const granted = await enableSites(selected, chromeSitePermissions);
+      const granted = await reconcileSites(originalSites, sites, chromeSitePermissions);
       if (!granted) throw new Error('未获得网站权限，请重新授权。');
       await store.setEnabledSites(sites);
       step = 2;
@@ -72,7 +73,8 @@ next.addEventListener('click', async () => {
 document.querySelector('#demo-card')?.addEventListener('click', (event) => (event.currentTarget as HTMLElement).classList.remove('demo-blur'));
 
 void store.getSnapshot().then((snapshot) => {
-  sites = mergedSites(snapshot).map((site) => ({ ...site, enabled: false }));
+  sites = mergedSites(snapshot);
+  originalSites = structuredClone(sites);
   renderSites();
   renderStep();
 });

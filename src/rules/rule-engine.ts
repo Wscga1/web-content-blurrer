@@ -32,3 +32,21 @@ export function matchesRule(text: string, rule: KeywordRule, siteId: string): bo
   if (!normalized) return false;
   return buildSearchTerms(rule).some((term) => normalized.includes(term));
 }
+
+export interface CompiledRuleMatcher {
+  terms: readonly string[];
+  matches(text: string): boolean;
+}
+
+export function compileRuleMatcher(rules: KeywordRule[], siteId: string): CompiledRuleMatcher {
+  const terms = [...new Set(rules
+    .filter((rule) => rule.enabled && (rule.scope === 'global' || rule.siteIds.includes(siteId)))
+    .flatMap(buildSearchTerms))];
+  return {
+    terms,
+    matches(text: string) {
+      const normalized = normalizeText(text);
+      return Boolean(normalized && terms.some((term) => normalized.includes(term)));
+    },
+  };
+}

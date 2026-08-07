@@ -42,4 +42,10 @@ describe.each(fixtures)('%s adapter', (siteId, html) => {
     document.body.innerHTML = html;
     expect(resolveBlock(textNode('#hit'), SITE_ADAPTERS[siteId])?.id).toBe('card');
   });
+
+  it('keeps a body hit scoped to its paragraph', () => {
+    document.body.innerHTML = html;
+    document.querySelector<HTMLElement>('#card')!.innerHTML = '<p id="body"><span id="body-hit">正文剧透</span></p>';
+    expect(resolveBlock(textNode('#body-hit'), SITE_ADAPTERS[siteId])?.id).toBe('body');
+  });
 });
