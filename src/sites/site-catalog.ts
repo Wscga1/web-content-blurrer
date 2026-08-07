@@ -1,0 +1,77 @@
+import type { EnabledSite } from '../shared/types';
+
+export const PRESET_SITES: EnabledSite[] = [
+  { id: 'zhihu', label: '知乎', originPatterns: ['https://www.zhihu.com/*'], adapterId: 'zhihu', enabled: false },
+  {
+    id: 'bilibili',
+    label: 'B站',
+    originPatterns: ['https://www.bilibili.com/*', 'https://search.bilibili.com/*'],
+    adapterId: 'bilibili',
+    enabled: false,
+  },
+  { id: 'weibo', label: '微博', originPatterns: ['https://weibo.com/*'], adapterId: 'weibo', enabled: false },
+  {
+    id: 'xiaohongshu',
+    label: '小红书',
+    originPatterns: ['https://www.xiaohongshu.com/*'],
+    adapterId: 'xiaohongshu',
+    enabled: false,
+  },
+  { id: 'baidu', label: '百度', originPatterns: ['https://www.baidu.com/*'], adapterId: 'baidu', enabled: false },
+  {
+    id: 'douban',
+    label: '豆瓣',
+    originPatterns: ['https://www.douban.com/*', 'https://movie.douban.com/*', 'https://book.douban.com/*'],
+    adapterId: 'douban',
+    enabled: false,
+  },
+  {
+    id: 'hupu',
+    label: '虎扑',
+    originPatterns: ['https://www.hupu.com/*', 'https://bbs.hupu.com/*'],
+    adapterId: 'hupu',
+    enabled: false,
+  },
+  { id: 'douyin', label: '抖音', originPatterns: ['https://www.douyin.com/*'], adapterId: 'douyin', enabled: false },
+];
+
+function patternMatchesUrl(pattern: string, url: URL): boolean {
+  const match = pattern.match(/^(https?):\/\/([^/]+)\/\*$/u);
+  return Boolean(match && `${match[1]}:` === url.protocol && match[2] === url.hostname);
+}
+
+export function findSiteForUrl(url: string, sites: EnabledSite[]): EnabledSite | undefined {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return undefined;
+  }
+  return sites.find((site) => site.originPatterns.some((pattern) => patternMatchesUrl(pattern, parsed)));
+}
+
+function parseDomain(input: string): string {
+  const value = input.trim();
+  let url: URL;
+  try {
+    url = new URL(value.includes('://') ? value : `https://${value}`);
+  } catch {
+    throw new Error('请输入有效的网站域名');
+  }
+  const hostname = url.hostname.toLowerCase();
+  const valid = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9]{2,63}$/u.test(hostname);
+  if (!valid || !['http:', 'https:'].includes(url.protocol)) {
+    throw new Error('请输入有效的网站域名');
+  }
+  return hostname;
+}
+
+export function createCustomSite(input: string): EnabledSite {
+  const hostname = parseDomain(input);
+  return {
+    id: `custom-${hostname.replace(/[^a-z0-9]+/gu, '-')}`,
+    label: hostname,
+    originPatterns: [`https://${hostname}/*`, `http://${hostname}/*`],
+    enabled: false,
+  };
+}
