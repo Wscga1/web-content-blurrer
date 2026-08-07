@@ -68,9 +68,9 @@ test('onboarding renders its catalog and Chrome dynamically registers the conten
   await page.locator('#custom-domain').fill('local.test');
   await page.getByRole('button', { name: '添加' }).click();
   await expect(page.getByRole('checkbox', { name: /local\.test/ })).toBeChecked();
-  // Native optional-permission bubbles are not operable in headless Chrome. Permission
-  // outcomes are unit tested; here a pre-granted fixture host exercises Chrome's real
-  // dynamic-registration and production content bundles without a static content script.
+  // Native optional-permission flows deadlock in headless Chromium even when the
+  // fixture origin is pre-granted. Permission transitions are covered by unit tests;
+  // this keeps Chrome's real dynamic registration and production content bundles.
   await extensionPage.evaluate(async () => chrome.scripting.registerContentScripts([{
     id: 'content-site-custom-local-test', matches: ['http://local.test/*'],
     js: ['content.js'], css: ['content.css'], runAt: 'document_start', persistAcrossSessions: true,

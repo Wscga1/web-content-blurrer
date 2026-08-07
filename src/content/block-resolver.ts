@@ -54,6 +54,7 @@ export function resolveBlock(textNode: Text, siteAdapter?: SiteAdapter): HTMLEle
 
   const bodyBlock = resolveBodyBlock(parent, siteAdapter);
   if (bodyBlock) return bodyBlock;
+  if (matchesOrClosest(parent, siteAdapter?.bodySelectors ?? [])) return null;
 
   const fallback = parent.closest<HTMLElement>('p, li, blockquote, article, section, div') ?? parent;
   return isSafeTarget(fallback) ? fallback : null;

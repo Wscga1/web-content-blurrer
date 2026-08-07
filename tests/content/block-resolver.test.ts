@@ -29,6 +29,11 @@ describe('generic block resolution', () => {
     document.body.innerHTML = '<article><div class="RichText" id="wrapper"><div id="hit-block"><span id="nested">剧透</span></div><div>其他正文</div></div></article>';
     expect(resolveBlock(textNode('#nested'), SITE_ADAPTERS.zhihu)?.id).toBe('hit-block');
   });
+
+  it('rejects direct text in a broad multi-block adapter wrapper', () => {
+    document.body.innerHTML = '<article><div class="RichText" id="wrapper">剧透<div>第一段</div><div>第二段</div></div></article>';
+    expect(resolveBlock(textNode('#wrapper'), SITE_ADAPTERS.zhihu)).toBeNull();
+  });
 });
 
 const fixtures = [
