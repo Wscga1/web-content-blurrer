@@ -1,0 +1,16 @@
+.wcb-blurred {
+  filter: blur(12px) !important;
+  cursor: pointer !important;
+  user-select: none !important;
+  transition: filter 140ms ease !important;
+}
+
+.wcb-picker-target {
+  outline: 3px solid #3d63dd !important;
+  outline-offset: 3px !important;
+  cursor: crosshair !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wcb-blurred { transition: none !important; }
+}
