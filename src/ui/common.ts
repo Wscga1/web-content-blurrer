@@ -1,5 +1,6 @@
 import { PRESET_SITES } from '../sites/site-catalog';
 import type { EnabledSite, RuleSnapshot } from '../shared/types';
+import { isSupportedPageUrl } from '../sites/page-access';
 
 export function mergedSites(snapshot: RuleSnapshot): EnabledSite[] {
   const saved = new Map(snapshot.enabledSites.map((site) => [site.id, site]));
@@ -15,7 +16,7 @@ export function showNotice(element: HTMLElement, message: string, timeout = 0): 
 }
 
 export function isSupportedUrl(url?: string): url is string {
-  return Boolean(url && /^https?:\/\//u.test(url));
+  return Boolean(url && isSupportedPageUrl(url));
 }
 
 export function siteOption(site: EnabledSite, checked: boolean): HTMLLabelElement {

@@ -1,9 +1,10 @@
 import { buildKeywordRule } from './rule-form';
 import { createCustomSite, findSiteForUrl } from '../sites/site-catalog';
-import { chromeSitePermissions, disableSite, enableSite } from '../sites/site-permissions';
+import { ALL_SITE_ORIGINS, chromeSitePermissions, disableSite, enableAllSites, enableSite } from '../sites/site-permissions';
 import { createRuleStore } from '../storage/rule-store';
 import type { EnabledSite, ExtensionMessage, PageStatus } from '../shared/types';
 import { isSupportedUrl, mergedSites, showNotice } from './common';
+import { getPopupSiteState, toggleAllModeHost } from './popup-site-state';
 
 const store = createRuleStore();
 const notice = document.querySelector<HTMLElement>('#notice')!;
@@ -46,13 +47,17 @@ async function refresh(): Promise<void> {
 
   const snapshot = await store.getSnapshot();
   const sites = mergedSites(snapshot);
-  currentSite = findSiteForUrl(currentTab.url, sites) ?? createCustomSite(new URL(currentTab.url).hostname);
-  siteHost.textContent = new URL(currentTab.url).hostname;
-  siteToggle.checked = currentSite.enabled;
-  siteStatus.textContent = currentSite.enabled ? '已启用' : '未启用';
-  siteStatus.classList.toggle('on', currentSite.enabled);
-  quickKeyword.disabled = !currentSite.enabled;
-  pickElement.disabled = !currentSite.enabled;
+  const state = getPopupSiteState(currentTab.url, snapshot);
+  const broadGranted = snapshot.accessMode !== 'all' || await chromeSitePermissions.hasOrigins(ALL_SITE_ORIGINS);
+  const enabled = state.enabled && broadGranted;
+  currentSite = findSiteForUrl(currentTab.url, sites) ?? createCustomSite(state.hostname!);
+  currentSite = { ...currentSite, enabled };
+  siteHost.textContent = state.hostname ?? '';
+  siteToggle.checked = enabled;
+  siteStatus.textContent = broadGranted ? (enabled ? '已启用' : '未启用') : '需重新授权';
+  siteStatus.classList.toggle('on', enabled);
+  quickKeyword.disabled = !enabled;
+  pickElement.disabled = !enabled;
   const status = await pageStatus(currentTab.id);
   blurCount.textContent = String(status?.blurredCount ?? 0);
 }
@@ -64,6 +69,15 @@ siteToggle.addEventListener('change', async () => {
     const snapshot = await store.getSnapshot();
     const sites = mergedSites(snapshot);
     const index = sites.findIndex((site) => site.id === currentSite!.id);
+    if (snapshot.accessMode === 'all') {
+      const update = toggleAllModeHost(snapshot, new URL(currentTab.url!).hostname, siteToggle.checked);
+      const granted = await enableAllSites(update.excludedHosts, chromeSitePermissions);
+      if (!granted) throw new Error('未获得所有网站权限，可再次打开开关重新授权。');
+      await store.setSiteAccess('all', update.excludedHosts);
+      if (siteToggle.checked) await injectCurrentTab(currentTab.id);
+      else await chrome.tabs.sendMessage(currentTab.id, { type: 'CLEAR_PAGE_EFFECTS' } satisfies ExtensionMessage).catch(() => undefined);
+      return;
+    }
     if (siteToggle.checked) {
       const granted = await enableSite(currentSite, chromeSitePermissions);
       if (!granted) throw new Error('未获得网站权限，可再次打开开关重新授权。');

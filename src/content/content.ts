@@ -1,5 +1,5 @@
 import { createRuleStore } from '../storage/rule-store';
-import { findSiteForUrl } from '../sites/site-catalog';
+import { resolvePageAccess } from '../sites/page-access';
 import type { ExtensionMessage, PageStatus, RuleSnapshot } from '../shared/types';
 import { applyBlur, blurredCount, clearAllBlur, installRevealHandler } from './blur-manager';
 import { ElementPicker } from './element-picker';
@@ -12,6 +12,7 @@ import { claimContentRuntime } from './runtime-singleton';
 const store = createRuleStore();
 let snapshot: RuleSnapshot;
 let siteId = '';
+let adapterId = '';
 let filteringActive = false;
 let observer: MutationObserver | undefined;
 
@@ -26,7 +27,7 @@ const picker = new ElementPicker(document, (element) => {
 
 const scheduler = new MutationScheduler((nodes) => {
   if (!filteringActive) return;
-  const adapter = SITE_ADAPTERS[siteId];
+  const adapter = SITE_ADAPTERS[adapterId];
   for (const node of nodes) {
     const root = node instanceof Text ? node.parentElement : node;
     if (root?.isConnected) scanRoot(root, snapshot, siteId, adapter);
@@ -45,17 +46,18 @@ function status(): PageStatus {
 
 function scanPage(): void {
   if (!filteringActive || !document.body) return;
-  scanRoot(document.body, snapshot, siteId, SITE_ADAPTERS[siteId]);
+  scanRoot(document.body, snapshot, siteId, SITE_ADAPTERS[adapterId]);
 }
 
 function activate(nextSnapshot: RuleSnapshot): void {
   snapshot = nextSnapshot;
-  const site = findSiteForUrl(location.href, snapshot.enabledSites.filter((item) => item.enabled));
-  if (!site) {
+  const access = resolvePageAccess(location.href, snapshot);
+  if (!access.allowed || !access.siteId) {
     deactivate();
     return;
   }
-  siteId = site.id;
+  siteId = access.siteId;
+  adapterId = access.adapterId ?? '';
   filteringActive = true;
   clearAllBlur(document);
   scanPage();
