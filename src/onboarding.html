@@ -7,10 +7,23 @@
     <section class="card hero-card">
       <div class="steps" aria-label="设置进度"><span class="step-dot active"></span><span class="step-dot"></span><span class="step-dot"></span></div>
       <div class="step-panel" data-step="1">
-        <p class="eyebrow">01 · 选择网站</p><h1>只在你同意的网站工作</h1>
-        <p class="muted">勾选后 Chrome 才会请求读取这些网站的权限。规则和页面内容不会上传。</p>
-        <div id="preset-sites" class="grid"></div>
-        <div class="inline-form" style="margin-top:14px"><input id="custom-domain" placeholder="添加其他域名，如 example.com"><button id="add-domain" class="button secondary" type="button">添加</button></div>
+        <p class="eyebrow">01 · 网站范围</p><h1>选择扩展在哪些网站工作</h1>
+        <p class="muted">规则和页面内容始终只在本机处理。你可以之后随时更改范围。</p>
+        <div class="access-mode-grid" role="radiogroup" aria-label="网站访问范围">
+          <label class="access-mode-card"><input type="radio" name="access-mode" value="selected" checked><span><strong>指定网站（推荐）</strong><small>只读取你逐个选择的网站，权限更克制。</small></span></label>
+          <label class="access-mode-card"><input type="radio" name="access-mode" value="all"><span><strong>所有网站</strong><small>在普通 HTTP/HTTPS 网页默认开启，可排除敏感网站。</small></span></label>
+        </div>
+        <div data-access-selected>
+          <p class="section-label">选择需要启用的网站</p>
+          <div id="preset-sites" class="grid"></div>
+          <div class="inline-form" style="margin-top:14px"><input id="custom-domain" placeholder="添加其他域名，如 example.com"><button id="add-domain" class="button secondary" type="button">添加</button></div>
+        </div>
+        <div class="notice warning" data-access-all hidden><strong>需要所有网站读取权限</strong><p>Chrome 会显示更醒目的权限提示。内部页面、扩展商店和 PDF 仍不可用；可在设置中阻止扩展脚本运行于网银、邮箱、公司后台等网站，但 Chrome 仍会显示全站权限。</p></div>
+        <div data-access-all hidden>
+          <p class="section-label">永不运行的网站（可选）</p>
+          <div class="inline-form"><input id="onboarding-excluded-domain" placeholder="如 mail.example.com"><button id="onboarding-add-excluded" class="button secondary" type="button">添加排除</button></div>
+          <div id="onboarding-excluded-list" class="list" style="margin-top:10px"></div>
+        </div>
       </div>
       <div class="step-panel" data-step="2" hidden>
         <p class="eyebrow">02 · 添加关键词</p><h1>你不想遇见什么？</h1>

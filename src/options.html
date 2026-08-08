@@ -4,12 +4,24 @@
 <body>
   <main class="shell">
     <header class="topbar"><div><p class="eyebrow">规则中心</p><h1>掌控你看到的内容</h1><p class="muted">所有设置只保存在当前浏览器。</p></div><button id="add-rule" class="button" type="button">＋ 添加关键词</button></header>
-    <nav class="tabs" aria-label="管理分类"><button class="tab active" data-tab="rules">关键词</button><button class="tab" data-tab="elements">页面元素</button><button class="tab" data-tab="sites">启用网站</button><button class="tab" data-tab="privacy">隐私与权限</button></nav>
+    <nav class="tabs" aria-label="管理分类"><button class="tab active" data-tab="rules">关键词</button><button class="tab" data-tab="elements">页面元素</button><button class="tab" data-tab="sites">网站范围</button><button class="tab" data-tab="privacy">隐私与权限</button></nav>
     <div id="options-notice" class="notice" role="status" style="margin-bottom:14px"></div>
     <section class="card panel tab-panel" data-panel="rules"><div id="keyword-list" class="list"></div></section>
     <section class="card panel tab-panel" data-panel="elements" hidden><div id="element-list" class="list"></div></section>
-    <section class="card panel tab-panel" data-panel="sites" hidden><div class="inline-form" style="margin-bottom:16px"><input id="options-domain" placeholder="添加精确域名"><button id="options-add-domain" class="button secondary" type="button">添加网站</button></div><div id="site-list" class="list"></div></section>
-    <section class="card panel tab-panel stack" data-panel="privacy" hidden><h2>本地处理承诺</h2><p>扩展只在你主动授权的网站中读取可见文字和页面结构，用于匹配本地规则。不会发送页面内容、规则或浏览记录。</p><p class="muted">可随时在“启用网站”中撤销某个网站的访问权限。Chrome 内部页面、扩展商店和 PDF 不受支持。</p></section>
+    <section class="card panel tab-panel stack" data-panel="sites" hidden>
+      <div><p class="eyebrow">运行范围</p><h2>扩展在哪些网站工作</h2></div>
+      <div class="access-mode-grid" role="radiogroup" aria-label="网站访问范围">
+        <label class="access-mode-card"><input type="radio" name="options-access-mode" value="selected"><span><strong>指定网站（推荐）</strong><small>只运行在你逐个授权的网站。</small></span></label>
+        <label class="access-mode-card"><input type="radio" name="options-access-mode" value="all"><span><strong>所有网站</strong><small>覆盖普通 HTTP/HTTPS 页面，并允许排除网站。</small></span></label>
+      </div>
+      <div data-access-selected><div class="inline-form" style="margin-bottom:16px"><input id="options-domain" placeholder="添加精确域名"><button id="options-add-domain" class="button secondary" type="button">添加网站</button></div><div id="site-list" class="list"></div></div>
+      <div data-access-all hidden>
+        <div class="notice warning"><div class="row between"><strong id="all-sites-permission-status">正在检查所有网站权限…</strong><button id="reauthorize-all-sites" class="button secondary" type="button" hidden>重新授权</button></div><p>建议排除网银、邮箱和公司后台。排除项只阻止扩展脚本运行，Chrome 仍会显示全站权限；它只匹配精确 hostname，不会自动包含子域名。</p></div>
+        <div class="inline-form" style="margin:16px 0"><input id="excluded-domain" placeholder="排除域名，如 mail.example.com"><button id="add-excluded-domain" class="button secondary" type="button">添加排除</button></div>
+        <div id="excluded-host-list" class="list"></div>
+      </div>
+    </section>
+    <section class="card panel tab-panel stack" data-panel="privacy" hidden><h2>本地处理承诺</h2><p>扩展只在你主动授权的范围内读取可见文字和页面结构，用于匹配本地规则。不会发送页面内容、规则或浏览记录。</p><p class="muted">可随时在“网站范围”中更改模式或排除网站。Chrome 内部页面、扩展商店和 PDF 不受支持。</p></section>
   </main>
   <dialog id="rule-dialog"><form id="rule-form" class="panel stack" method="dialog"><div class="row between"><h2 id="dialog-title">添加关键词</h2><button id="close-dialog" class="text-button" type="button">关闭</button></div><input id="rule-id" type="hidden"><label class="field"><span>关键词</span><input id="rule-term" maxlength="80" required></label><label class="field"><span>别名（逗号或换行分隔）</span><textarea id="rule-aliases"></textarea></label><label class="row"><input id="rule-convert" type="checkbox" checked style="width:auto"><span>自动覆盖简体与繁体</span></label><label class="field"><span>作用范围</span><select id="rule-scope"><option value="global">所有已启用网站</option><option value="sites">指定网站</option></select></label><div id="rule-sites" class="grid" hidden></div><div class="actions"><button class="button secondary" id="cancel-dialog" type="button">取消</button><button class="button" type="submit">保存规则</button></div></form></dialog>
   <script type="module" src="/ui/options.ts"></script>
