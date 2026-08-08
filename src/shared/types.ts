@@ -34,11 +34,15 @@ export interface EnabledSite {
   enabled: boolean;
 }
 
+export type SiteAccessMode = 'selected' | 'all';
+
 export interface RuleSnapshot {
   version: number;
   keywordRules: KeywordRule[];
   elementRules: ElementRule[];
   enabledSites: EnabledSite[];
+  accessMode: SiteAccessMode;
+  excludedHosts: string[];
 }
 
 export interface PageStatus {

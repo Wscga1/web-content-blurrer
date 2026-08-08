@@ -63,7 +63,7 @@ export function findSiteForUrl(url: string, sites: EnabledSite[]): EnabledSite |
   return sites.find((site) => site.originPatterns.some((pattern) => patternMatchesUrl(pattern, parsed)));
 }
 
-function parseDomain(input: string): string {
+export function normalizeHostnameInput(input: string): string {
   const value = input.trim();
   let url: URL;
   try {
@@ -72,7 +72,10 @@ function parseDomain(input: string): string {
     throw new Error('请输入有效的网站域名');
   }
   const hostname = url.hostname.toLowerCase();
-  const valid = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9]{2,63}$/u.test(hostname);
+  const validDomain = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/u.test(hostname);
+  const validSingleLabel = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/u.test(hostname);
+  const validIp = /^(?:\d{1,3}\.){3}\d{1,3}$/u.test(hostname) || /^\[[0-9a-f:]+\]$/u.test(hostname);
+  const valid = validDomain || validSingleLabel || validIp;
   if (!valid || !['http:', 'https:'].includes(url.protocol)) {
     throw new Error('请输入有效的网站域名');
   }
@@ -80,11 +83,19 @@ function parseDomain(input: string): string {
 }
 
 export function createCustomSite(input: string): EnabledSite {
-  const hostname = parseDomain(input);
+  const hostname = normalizeHostnameInput(input);
   return {
-    id: `custom-${hostname.replace(/[^a-z0-9]+/gu, '-')}`,
+    id: siteIdForHostname(hostname),
     label: hostname,
     originPatterns: [`https://${hostname}/*`, `http://${hostname}/*`],
     enabled: false,
   };
+}
+
+export function siteIdForHostname(hostname: string): string {
+  const normalized = hostname.trim().toLowerCase();
+  const encoded = [...normalized].map((character) => (
+    /^[a-z0-9]$/u.test(character) ? character : `-${character.codePointAt(0)!.toString(16)}-`
+  )).join('');
+  return `custom-${encoded || 'host'}`;
 }

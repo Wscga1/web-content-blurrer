@@ -24,7 +24,7 @@ describe('preset site catalog', () => {
 describe('custom sites', () => {
   it('normalizes a domain or URL to exact-host HTTP and HTTPS patterns', () => {
     expect(createCustomSite('https://Example.com/path')).toMatchObject({
-      id: 'custom-example-com',
+      id: 'custom-example-2e-com',
       label: 'example.com',
       originPatterns: ['https://example.com/*', 'http://example.com/*'],
       enabled: false,
@@ -39,5 +39,9 @@ describe('custom sites', () => {
   it('detects a custom domain that duplicates a preset permission', () => {
     expect(sitesShareOrigin(createCustomSite('www.zhihu.com'), PRESET_SITES[0]!)).toBe(true);
     expect(sitesShareOrigin(createCustomSite('example.com'), PRESET_SITES[0]!)).toBe(false);
+  });
+
+  it('creates distinct ids for hostnames that share the same readable slug', () => {
+    expect(createCustomSite('foo-bar.com').id).not.toBe(createCustomSite('foo.bar-com').id);
   });
 });

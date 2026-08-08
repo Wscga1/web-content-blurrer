@@ -1,4 +1,4 @@
-import type { ElementRule, EnabledSite, KeywordRule, RuleSnapshot } from '../shared/types';
+import type { ElementRule, EnabledSite, KeywordRule, RuleSnapshot, SiteAccessMode } from '../shared/types';
 
 const STORAGE_KEY = 'ruleSnapshot';
 
@@ -8,14 +8,24 @@ export interface StorageAreaLike {
 }
 
 export function createEmptySnapshot(): RuleSnapshot {
-  return { version: 0, keywordRules: [], elementRules: [], enabledSites: [] };
+  return {
+    version: 0,
+    keywordRules: [],
+    elementRules: [],
+    enabledSites: [],
+    accessMode: 'selected',
+    excludedHosts: [],
+  };
 }
 
 function cloneSnapshot(snapshot: RuleSnapshot): RuleSnapshot {
   return structuredClone(snapshot);
 }
 
-function isSnapshot(value: unknown): value is RuleSnapshot {
+type LegacyRuleSnapshot = Omit<RuleSnapshot, 'accessMode' | 'excludedHosts'> &
+  Partial<Pick<RuleSnapshot, 'accessMode' | 'excludedHosts'>>;
+
+function isSnapshot(value: unknown): value is LegacyRuleSnapshot {
   if (!value || typeof value !== 'object') return false;
   const candidate = value as Partial<RuleSnapshot>;
   return (
@@ -26,11 +36,25 @@ function isSnapshot(value: unknown): value is RuleSnapshot {
   );
 }
 
+function normalizeHosts(hosts: string[]): string[] {
+  return [...new Set(hosts.map((host) => host.trim().toLowerCase()).filter(Boolean))];
+}
+
+function migrateSnapshot(snapshot: LegacyRuleSnapshot): RuleSnapshot {
+  return {
+    ...snapshot,
+    accessMode: snapshot.accessMode === 'all' ? 'all' : 'selected',
+    excludedHosts: Array.isArray(snapshot.excludedHosts)
+      ? normalizeHosts(snapshot.excludedHosts.filter((host): host is string => typeof host === 'string'))
+      : [],
+  };
+}
+
 export function createRuleStore(storage: StorageAreaLike = chrome.storage.local) {
   async function getSnapshot(): Promise<RuleSnapshot> {
     const result = await storage.get(STORAGE_KEY);
     const snapshot = result[STORAGE_KEY];
-    return cloneSnapshot(isSnapshot(snapshot) ? snapshot : createEmptySnapshot());
+    return cloneSnapshot(isSnapshot(snapshot) ? migrateSnapshot(snapshot) : createEmptySnapshot());
   }
 
   async function write(mutator: (snapshot: RuleSnapshot) => void): Promise<RuleSnapshot> {
@@ -45,9 +69,12 @@ export function createRuleStore(storage: StorageAreaLike = chrome.storage.local)
     getSnapshot,
     saveSnapshot(snapshot: RuleSnapshot) {
       return write((current) => {
-        current.keywordRules = cloneSnapshot(snapshot).keywordRules;
-        current.elementRules = cloneSnapshot(snapshot).elementRules;
-        current.enabledSites = cloneSnapshot(snapshot).enabledSites;
+        const next = cloneSnapshot(snapshot);
+        current.keywordRules = next.keywordRules;
+        current.elementRules = next.elementRules;
+        current.enabledSites = next.enabledSites;
+        current.accessMode = next.accessMode;
+        current.excludedHosts = normalizeHosts(next.excludedHosts);
       });
     },
     upsertKeywordRule(rule: KeywordRule) {
@@ -77,6 +104,12 @@ export function createRuleStore(storage: StorageAreaLike = chrome.storage.local)
     setEnabledSites(sites: EnabledSite[]) {
       return write((snapshot) => {
         snapshot.enabledSites = structuredClone(sites);
+      });
+    },
+    setSiteAccess(accessMode: SiteAccessMode, excludedHosts: string[]) {
+      return write((snapshot) => {
+        snapshot.accessMode = accessMode;
+        snapshot.excludedHosts = normalizeHosts(excludedHosts);
       });
     },
   };

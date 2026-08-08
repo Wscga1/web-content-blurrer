@@ -32,6 +32,34 @@ describe('rule store', () => {
     const first = await store.getSnapshot();
     first.keywordRules.push(rule);
     expect((await store.getSnapshot()).keywordRules).toEqual([]);
+    expect(await store.getSnapshot()).toMatchObject({ accessMode: 'selected', excludedHosts: [] });
+  });
+
+  it('migrates a valid legacy snapshot without expanding site access', async () => {
+    const storage = memoryStorage();
+    await storage.set({
+      ruleSnapshot: {
+        version: 3,
+        keywordRules: [rule],
+        elementRules: [],
+        enabledSites: [{ id: 'zhihu', label: '知乎', originPatterns: ['https://www.zhihu.com/*'], enabled: true }],
+      },
+    });
+    expect(await createRuleStore(storage).getSnapshot()).toMatchObject({
+      version: 3,
+      keywordRules: [rule],
+      accessMode: 'selected',
+      excludedHosts: [],
+    });
+  });
+
+  it('persists a deduplicated site access configuration', async () => {
+    const store = createRuleStore(memoryStorage());
+    await store.setSiteAccess('all', ['mail.example.com', 'mail.example.com', 'bank.example.com']);
+    expect(await store.getSnapshot()).toMatchObject({
+      accessMode: 'all',
+      excludedHosts: ['mail.example.com', 'bank.example.com'],
+    });
   });
 
   it('upserts a keyword rule and increments the snapshot version', async () => {

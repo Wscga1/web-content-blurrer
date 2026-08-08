@@ -16,7 +16,14 @@ const rule: KeywordRule = {
   updatedAt: 1,
 };
 
-const snapshot: RuleSnapshot = { version: 1, keywordRules: [rule], elementRules: [], enabledSites: [] };
+const snapshot: RuleSnapshot = {
+  version: 1,
+  keywordRules: [rule],
+  elementRules: [],
+  enabledSites: [],
+  accessMode: 'selected',
+  excludedHosts: [],
+};
 
 describe('content scanning', () => {
   it('blurs only resolved blocks whose visible text matches a rule', () => {
