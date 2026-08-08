@@ -39,7 +39,7 @@
 - [ ] 使用发布者 Chrome Web Store 开发者账号登录并创建新项目
 - [ ] 上传 `release/web-content-blurrer-1.0.0.zip`
 - [ ] 粘贴 `store-assets/listing-zh-CN.md` 中的文案并上传图片
-- [ ] 将 `PRIVACY.md` 发布到公开 HTTPS URL，并填入隐私政策链接
+- [x] 隐私政策已发布到公开 HTTPS URL：<https://github.com/Wscga1/web-content-blurrer/blob/main/PRIVACY.md>
 - [ ] 按上述答案填写权限和数据使用披露
 - [ ] 填写支持邮箱（需由发布者提供）
 - [ ] 提交审核
