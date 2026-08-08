@@ -16,9 +16,9 @@ test.beforeAll(async () => {
   await cp(sourceExtension, extensionPath, { recursive: true });
   const manifestPath = join(extensionPath, 'manifest.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
-  // Pre-grant only the fixture host so headless Chromium does not block on native permission UI.
+  // Pre-grant test hosts so headless Chromium does not block on native permission UI.
   // The product onboarding still performs its real request and dynamic registration path.
-  manifest.host_permissions = ['http://local.test/*', 'https://local.test/*'];
+  manifest.host_permissions = ['http://*/*', 'https://*/*'];
   await writeFile(manifestPath, JSON.stringify(manifest));
 
   server = createServer((_request, response) => {
@@ -44,7 +44,7 @@ test.beforeAll(async () => {
     args: [
       `--disable-extensions-except=${extensionPath}`,
       `--load-extension=${extensionPath}`,
-      '--host-resolver-rules=MAP local.test 127.0.0.1',
+      '--host-resolver-rules=MAP local.test 127.0.0.1, MAP excluded.local.test 127.0.0.1',
       '--no-proxy-server',
     ],
   });
@@ -63,7 +63,12 @@ test.afterAll(async () => {
 test('onboarding renders its catalog and Chrome dynamically registers the content script', async () => {
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/onboarding.html`);
-  await expect(page.getByRole('heading', { name: '只在你同意的网站工作' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '选择扩展在哪些网站工作' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /指定网站（推荐）/ })).toBeChecked();
+  await expect(page.getByRole('radio', { name: /所有网站/ })).not.toBeChecked();
+  await page.getByRole('radio', { name: /所有网站/ }).check();
+  await expect(page.getByText('需要所有网站读取权限')).toBeVisible();
+  await page.getByRole('radio', { name: /指定网站（推荐）/ }).check();
   await expect(page.locator('#preset-sites .site-option')).toHaveCount(8);
   await page.locator('#custom-domain').fill('local.test');
   await page.getByRole('button', { name: '添加' }).click();
@@ -133,6 +138,43 @@ test('real page lifecycle blurs, updates dynamically, reveals, and persists a pi
   expect(status.enabled).toBe(true);
 });
 
+test('all-sites registration filters normal hosts but does not run on an exact excluded hostname', async () => {
+  const onboarding = await context.newPage();
+  await onboarding.goto(`chrome-extension://${extensionId}/onboarding.html`);
+  await onboarding.getByRole('radio', { name: /所有网站/ }).check();
+  await onboarding.locator('#onboarding-excluded-domain').fill('excluded.local.test');
+  await onboarding.getByRole('button', { name: '添加排除' }).click();
+  await onboarding.getByRole('button', { name: '授权并继续' }).click();
+  await expect(onboarding.getByRole('heading', { name: '你不想遇见什么？' })).toBeVisible();
+  await expect.poll(() => extensionPage.evaluate(async () => {
+    const [registration] = await chrome.scripting.getRegisteredContentScripts({ ids: ['content-all-sites'] });
+    return registration && { matches: registration.matches, excludeMatches: registration.excludeMatches };
+  })).toEqual({
+    matches: ['http://*/*', 'https://*/*'],
+    excludeMatches: ['http://excluded.local.test/*', 'https://excluded.local.test/*'],
+  });
+  await extensionPage.goto(`chrome-extension://${extensionId}/options.html#sites`);
+  await extensionPage.reload();
+  await extensionPage.getByRole('button', { name: '网站范围' }).click();
+  await expect(extensionPage.getByRole('radio', { name: /所有网站/ })).toBeChecked();
+  await expect(extensionPage.locator('#all-sites-permission-status')).toHaveText('所有网站权限已开启');
+
+  const normalPage = await context.newPage();
+  await normalPage.goto(fixtureUrl);
+  await expect(normalPage.locator('#hit')).toHaveClass(/wcb-blurred/);
+
+  const excludedPage = await context.newPage();
+  const excludedUrl = fixtureUrl.replace('local.test', 'excluded.local.test');
+  await excludedPage.goto(excludedUrl);
+  await expect(excludedPage.locator('#hit')).not.toHaveClass(/wcb-blurred/);
+  const status = await extensionPage.evaluate(async (url) => {
+    const [tab] = await chrome.tabs.query({ url: `${new URL(url).origin}/*` });
+    if (!tab?.id) return undefined;
+    try { return await chrome.tabs.sendMessage(tab.id, { type: 'GET_PAGE_STATUS' }); } catch { return undefined; }
+  }, excludedUrl);
+  expect(status).toBeUndefined();
+});
+
 async function seedRules(): Promise<void> {
   await extensionPage.evaluate(async () => {
     const { ruleSnapshot: current } = await chrome.storage.local.get('ruleSnapshot');
@@ -141,6 +183,8 @@ async function seedRules(): Promise<void> {
         version: (current?.version ?? 0) + 1,
         keywordRules: [{ id: 'rule-1', term: '剧透', aliases: ['透剧'], convertChinese: true, scope: 'global', siteIds: [], enabled: true, createdAt: 1, updatedAt: 1 }],
         elementRules: [],
+        accessMode: 'selected',
+        excludedHosts: [],
         enabledSites: [{
           id: 'custom-local-test', label: 'local.test',
           originPatterns: ['https://local.test/*', 'http://local.test/*'], enabled: true,

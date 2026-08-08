@@ -37,6 +37,8 @@ await options.evaluate(async () => {
       ],
       elementRules: [],
       enabledSites: [],
+      accessMode: 'selected',
+      excludedHosts: [],
     },
   });
 });
